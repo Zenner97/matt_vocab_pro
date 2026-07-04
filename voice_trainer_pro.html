@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Voice Memo Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1e1a17;
+    --surface: #2a241f;
+    --surface-2: #352d26;
+    --surface-3: #443a30;
+    --accent: #e8954b;
+    --accent-soft: rgba(232,148,75,0.16);
+    --accent-2: #c4633b;
+    --text: #f4ecdf;
+    --text-dim: #b8ac9c;
+    --rec-red: #e25c45;
+    --rec-soft: rgba(226,92,69,0.15);
+    --good: #8faa78;
+    --good-soft: rgba(143,170,120,0.16);
+    --radius: 18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(120% 120% at 20% -10%, #29231f 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    display:flex;
+    justify-content:center;
+    padding: 28px 16px 60px;
+    -webkit-user-select: none;
+    user-select: none;
+    position:relative;
+    overflow-x: hidden;
+  }
+  body.settings-open{ overflow:hidden; }
+  .app{ width:100%; max-width: 480px; }
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom: 6px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .rec-dot{
+    width:10px;height:10px;border-radius:50%;
+    background: var(--rec-red);
+    box-shadow: 0 0 0 0 rgba(226,92,69,0.6);
+    animation: pulse 2.4s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(226,92,69,0.55); }
+    70%{ box-shadow: 0 0 0 8px rgba(226,92,69,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(226,92,69,0); }
+  }
+  .brand-text{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  h1{
+    font-family:'Lora', serif;
+    font-weight:600;
+    font-size: 26px;
+    margin: 2px 0 0;
+    line-height: 1.2;
+  }
+  .gear-btn{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text-dim);
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor:pointer;
+    flex-shrink:0;
+    transition: background .15s, color .15s, transform .15s;
+    -webkit-appearance:none; appearance:none; padding:0;
+  }
+  .gear-btn:hover{ color: var(--text); background: var(--surface-3); }
+  .gear-btn:active{ transform: scale(0.94); }
+
+  .intro{
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.55;
+    margin: 10px 0 18px;
+  }
+
+  /* ---------- Screens ---------- */
+  .screen{ display:none; }
+  .screen.active{ display:block; animation: fadeUp .25s ease; }
+  @keyframes fadeUp{ from{ opacity:0; transform: translateY(8px);} to{opacity:1; transform:none;} }
+
+  /* ---------- Home: stats strip ---------- */
+  .stats-strip{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap:8px;
+    margin-bottom: 18px;
+  }
+  .stat{
+    background: var(--surface);
+    border: 1px solid var(--surface-3);
+    border-radius: 14px;
+    padding: 12px 10px;
+    text-align:center;
+  }
+  .stat b{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .stat span{
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ---------- Deck chips ---------- */
+  .chips{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding-bottom: 6px;
+    margin-bottom: 18px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex-shrink:0;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+    -webkit-appearance:none; appearance:none;
+  }
+  .chip:active{ transform: scale(0.95); }
+  .chip.active{
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ---------- Mode cards ---------- */
+  .mode-list{ display:flex; flex-direction:column; gap:10px; }
+  .mode-card{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background: linear-gradient(155deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--surface-3);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor:pointer;
+    text-align:left;
+    color: var(--text);
+    width:100%;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+    transition: border-color .15s;
+  }
+  .mode-card:active{ transform: scale(0.985); }
+  .mode-icon{
+    width: 44px; height: 44px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 20px;
+    flex-shrink:0;
+  }
+  .mode-icon.red{ background: var(--rec-soft); }
+  .mode-body{ flex:1; min-width:0; }
+  .mode-title{
+    font-family:'Lora', serif;
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+  .mode-sub{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+  .mode-arrow{ color: var(--text-dim); font-size: 16px; flex-shrink:0; }
+
+  /* ---------- Mode header (inside a mode) ---------- */
+  .mode-top{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom: 14px;
+  }
+  .back-btn{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    width: 38px; height: 38px;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor:pointer;
+    flex-shrink:0;
+    -webkit-appearance:none; appearance:none; padding:0;
+  }
+  .back-btn:active{ transform: scale(0.92); }
+  .mode-top h2{
+    font-family:'Lora', serif;
+    font-size: 19px;
+    margin:0;
+    flex:1;
+  }
+  .deck-badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 5px 11px;
+    white-space:nowrap;
+  }
+
+  /* ---------- Card (Learn) ---------- */
+  .card-zone{ perspective: 1400px; margin-bottom: 18px; }
+  .card{
+    position:relative;
+    height: 260px;
+    cursor:pointer;
+    -webkit-user-select:none; user-select:none;
+  }
+  .card-inner{
+    position:absolute; inset:0;
+    transition: transform .5s cubic-bezier(.4,.2,.2,1);
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner{ transform: rotateY(180deg); }
+  .face{
+    position:absolute; inset:0;
+    backface-visibility: hidden;
+    border-radius: var(--radius);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding: 28px 26px;
+  }
+  .face-front{
+    background: linear-gradient(155deg, var(--surface-3), var(--surface));
+    border: 1px solid var(--surface-3);
+  }
+  .face-back{
+    background: linear-gradient(155deg, #3a2620, var(--surface));
+    border: 1px solid var(--accent-2);
+    transform: rotateY(180deg);
+  }
+  .face-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+  .face-back .face-label{ color: var(--accent-2); }
+  .sentence{
+    font-family:'Lora', serif;
+    font-size: 19px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .play-row{
+    margin-top: 18px;
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .play-btn{
+    background: var(--accent);
+    color:#211a14;
+    border:none;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+  }
+  .play-btn:active{ transform: scale(0.96); }
+  .play-btn.small{
+    background: transparent;
+    border: 1px solid var(--accent-2);
+    color: var(--accent-2);
+    padding: 6px 12px;
+    font-size: 11.5px;
+  }
+  .play-btn.ghost{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+  }
+  .waveform{ display:flex; align-items:center; gap:3px; height:16px; }
+  .waveform span{
+    width:3px; height:4px;
+    background:#211a14;
+    border-radius:2px;
+    opacity:0.55;
+  }
+  .play-btn.small .waveform span{ background: var(--accent-2); }
+  .play-btn.ghost .waveform span{ background: var(--text); }
+  .waveform.active span{ animation: bar 0.9s ease-in-out infinite; opacity:1; }
+  .waveform span:nth-child(1){ animation-delay: 0s; }
+  .waveform span:nth-child(2){ animation-delay: .12s; }
+  .waveform span:nth-child(3){ animation-delay: .24s; }
+  .waveform span:nth-child(4){ animation-delay: .36s; }
+  .waveform span:nth-child(5){ animation-delay: .48s; }
+  @keyframes bar{ 0%,100%{height:4px;} 50%{height:14px;} }
+
+  /* ---------- Transport / progress ---------- */
+  .transport{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom: 10px;
+  }
+  .nav-btn{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    width: 46px; height: 46px;
+    border-radius: 14px;
+    font-size: 18px;
+    cursor:pointer;
+    flex-shrink:0;
+    -webkit-appearance:none; appearance:none;
+  }
+  .nav-btn:active{ transform: scale(0.92); }
+  .flip-btn{
+    flex:1;
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    height: 46px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+  }
+  .flip-btn:active{ transform: scale(0.96); }
+  .counter-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 4px;
+  }
+  .counter{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .shuffle-toggle{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    background:none; border:none; cursor:pointer;
+    display:flex; align-items:center; gap:6px;
+    -webkit-appearance:none; appearance:none;
+  }
+  .shuffle-toggle.on{ color: var(--accent); }
+  .progress-bar{
+    height: 3px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow:hidden;
+    margin-bottom: 22px;
+  }
+  .progress-fill{
+    height:100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width .25s ease;
+  }
+
+  /* ---------- Task panel (Speak / Scramble / Complete / Monologue) ---------- */
+  .task-panel{
+    background: linear-gradient(155deg, var(--surface-3), var(--surface));
+    border: 1px solid var(--surface-3);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    margin-bottom: 16px;
+    text-align:center;
+    min-height: 240px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+  }
+  .task-hint{
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin: 0 0 14px;
+  }
+  .ru-prompt{
+    font-family:'Lora', serif;
+    font-style: italic;
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+  .en-reveal{
+    font-family:'Lora', serif;
+    font-size: 18px;
+    line-height: 1.45;
+    color: var(--accent);
+  }
+  .mastery-pips{ display:flex; gap:5px; justify-content:center; }
+  .mastery-pips i{
+    width: 7px; height: 7px; border-radius:50%;
+    background: var(--surface-3);
+    border: 1px solid var(--surface-3);
+  }
+  .mastery-pips i.on{ background: var(--good); border-color: var(--good); }
+
+  /* ---------- Record button ---------- */
+  .rec-btn{
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    border: 3px solid var(--rec-red);
+    background: var(--rec-soft);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    -webkit-appearance:none; appearance:none;
+    transition: transform .15s;
+    position: relative;
+  }
+  .rec-btn:active{ transform: scale(0.93); }
+  .rec-btn .core{
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--rec-red);
+    transition: border-radius .2s, transform .2s;
+  }
+  .rec-btn.recording .core{
+    border-radius: 7px;
+    transform: scale(0.82);
+  }
+  .rec-btn.recording{
+    animation: recPulse 1.6s infinite;
+  }
+  @keyframes recPulse{
+    0%{ box-shadow: 0 0 0 0 rgba(226,92,69,0.4); }
+    70%{ box-shadow: 0 0 0 14px rgba(226,92,69,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(226,92,69,0); }
+  }
+  .rec-timer{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--rec-red);
+    min-height: 18px;
+  }
+  .rec-label{
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  /* ---------- Grade row ---------- */
+  .grade-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap:8px;
+    width:100%;
+  }
+  .grade-btn{
+    border-radius: 14px;
+    padding: 13px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+    border: 1px solid var(--surface-3);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .grade-btn:active{ transform: scale(0.95); }
+  .grade-btn.again{ border-color: var(--rec-red); color: var(--rec-red); background: var(--rec-soft); }
+  .grade-btn.almost{ border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .grade-btn.good{ border-color: var(--good); color: var(--good); background: var(--good-soft); }
+
+  /* ---------- Scramble ---------- */
+  .answer-line{
+    min-height: 56px;
+    width:100%;
+    border-bottom: 1px dashed var(--surface-3);
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+    padding-bottom: 12px;
+  }
+  .token-pool{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    width:100%;
+  }
+  .token{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 9px 13px;
+    font-size: 15px;
+    font-family:'Lora', serif;
+    cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+    transition: background .12s, border-color .12s;
+  }
+  .token:active{ transform: scale(0.95); }
+  .answer-line .token{
+    background: var(--accent-soft);
+    border-color: var(--accent-2);
+  }
+  .task-panel.correct{ border-color: var(--good); }
+  .task-panel.correct .answer-line .token{ background: var(--good-soft); border-color: var(--good); color: var(--good); }
+  .task-panel.wrong{ animation: shake .35s ease; }
+  @keyframes shake{
+    0%,100%{ transform: translateX(0); }
+    25%{ transform: translateX(-6px); }
+    75%{ transform: translateX(6px); }
+  }
+
+  /* ---------- Complete the sentence ---------- */
+  .gap-sentence{
+    font-family:'Lora', serif;
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .gap-slot{
+    display:inline-block;
+    min-width: 74px;
+    border-bottom: 2px solid var(--accent-2);
+    color: var(--accent);
+    font-weight: 600;
+    padding: 0 4px;
+  }
+  .gap-slot.filled-good{ border-color: var(--good); color: var(--good); }
+  .gap-slot.filled-bad{ border-color: var(--rec-red); color: var(--rec-red); }
+  .option-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:8px;
+    width:100%;
+  }
+  .option-btn{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    border-radius: 13px;
+    padding: 13px 10px;
+    font-size: 15px;
+    font-family:'Lora', serif;
+    cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+  }
+  .option-btn:active{ transform: scale(0.96); }
+  .option-btn.good{ border-color: var(--good); background: var(--good-soft); color: var(--good); }
+  .option-btn.bad{ border-color: var(--rec-red); background: var(--rec-soft); color: var(--rec-red); }
+  .option-btn:disabled{ opacity: 0.55; }
+
+  /* ---------- Action row ---------- */
+  .action-row{
+    display:flex;
+    gap:10px;
+    width:100%;
+  }
+  .action-btn{
+    flex:1;
+    background: var(--accent);
+    color:#211a14;
+    border:none;
+    border-radius: 14px;
+    height: 48px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+  }
+  .action-btn:active{ transform: scale(0.97); }
+  .action-btn.secondary{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+  }
+  .action-btn:disabled{ opacity: 0.4; }
+
+  /* ---------- Monologue ---------- */
+  .prompt-box{
+    background: var(--surface);
+    border: 1px solid var(--surface-3);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    margin-bottom: 14px;
+  }
+  .prompt-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .prompt-text{
+    font-family:'Lora', serif;
+    font-size: 17px;
+    line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .target-list{ display:flex; flex-direction:column; gap:8px; }
+  .target-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor:pointer;
+    text-align:left;
+    color: var(--text);
+    font-family:'Lora', serif;
+    font-size: 14px;
+    line-height: 1.4;
+    width:100%;
+    -webkit-appearance:none; appearance:none;
+  }
+  .target-item:active{ transform: scale(0.985); }
+  .target-item .tick{
+    width: 20px; height: 20px;
+    border-radius: 7px;
+    border: 1.5px solid var(--surface-3);
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 12px;
+    color: transparent;
+  }
+  .target-item.used .tick{
+    background: var(--good-soft);
+    border-color: var(--good);
+    color: var(--good);
+  }
+  .target-item .speak-ico{
+    margin-left:auto;
+    color: var(--accent-2);
+    font-size: 14px;
+    flex-shrink:0;
+  }
+  .mono-note{
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin-top: 12px;
+  }
+
+  /* ---------- Settings modal ---------- */
+  .modal-overlay{
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    display:none;
+    z-index:1000;
+  }
+  .modal-overlay.open{ display:flex; align-items:flex-end; justify-content:center; }
+  .settings-panel{
+    background: var(--surface);
+    border: 1px solid var(--surface-3);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width:100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y:auto;
+  }
+  .settings-close-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom: 20px;
+  }
+  .settings-close-row h2{ font-family:'Lora', serif; font-size:20px; margin:0; }
+  .close-btn{
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    color: var(--text);
+    width:32px; height:32px;
+    border-radius:8px;
+    font-size:16px;
+    cursor:pointer;
+    -webkit-appearance:none; appearance:none; padding:0;
+  }
+  .close-btn:active{ transform: scale(0.92); }
+  .settings-section{ margin-bottom: 24px; }
+  .settings-section label{
+    display:block;
+    font-size:12px;
+    color: var(--text-dim);
+    margin:0 0 10px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .voice-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .voice-btn{
+    background: var(--surface-2);
+    border: 2px solid var(--surface-3);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 12px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+    transition: border-color .15s, background .15s;
+  }
+  .voice-btn:active{ transform: scale(0.96); }
+  .voice-btn.selected{
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .settings-note{ font-size:12px; color:var(--text-dim); margin-top:12px; line-height:1.5; }
+  .status-line{
+    font-size:12px; margin-top:10px; color:var(--text-dim);
+    display:flex; align-items:center; gap:6px;
+  }
+  .status-line.ok{ color: var(--good); }
+  .status-line.err{ color: var(--rec-red); }
+  .status-line .dot{ width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0; }
+  .danger-btn{
+    background: var(--rec-soft);
+    border: 1px solid var(--rec-red);
+    color: var(--rec-red);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    width:100%;
+    font-family:'Inter', sans-serif;
+    -webkit-appearance:none; appearance:none;
+  }
+  .danger-btn:active{ transform: scale(0.97); }
+
+  footer{
+    text-align:center;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-top: 26px;
+  }
+
+  :focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .rec-dot{ animation:none; }
+    .waveform span{ animation:none !important; }
+    .card-inner{ transition:none; }
+    .rec-btn.recording{ animation:none; }
+  }
+  @media (max-width: 380px){
+    .sentence{ font-size: 17px; }
+    .card{ height: 280px; }
+    .gap-sentence{ font-size: 17px; }
+  }
+  @supports (padding: max(0px)) {
+    body { padding-bottom: max(60px, env(safe-area-inset-bottom)); padding-top: max(28px, env(safe-area-inset-top)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="brand">
+        <span class="rec-dot"></span>
+        <span class="brand-text">Voice Memos</span>
+      </div>
+      <h1>Trainer</h1>
+    </div>
+    <button class="gear-btn" id="gearBtn" title="Settings">⚙</button>
+  </header>
+
+  <!-- ================= HOME ================= -->
+  <section class="screen active" id="screen-home">
+    <p class="intro">57 фраз из твоих настоящих голосовых. Цель — не узнавать их, а <b>говорить</b> ими. Пройди фразу через все режимы: слушай → собирай → вставляй слово → записывай себя.</p>
+
+    <div class="stats-strip">
+      <div class="stat"><b id="statMastered">0</b><span>Выучено</span></div>
+      <div class="stat"><b id="statStreak">0</b><span>Дней подряд</span></div>
+      <div class="stat"><b id="statMemos">0</b><span>Голосовых</span></div>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="mode-list">
+      <button class="mode-card" data-mode="learn">
+        <span class="mode-icon">🎧</span>
+        <span class="mode-body">
+          <span class="mode-title">Learn · Карточки</span>
+          <span class="mode-sub">Слушай, повторяй вслух, переворачивай</span>
+        </span>
+        <span class="mode-arrow">›</span>
+      </button>
+      <button class="mode-card" data-mode="scramble">
+        <span class="mode-icon">🧩</span>
+        <span class="mode-body">
+          <span class="mode-title">Build · Собери фразу</span>
+          <span class="mode-sub">Собери английское предложение из кусочков</span>
+        </span>
+        <span class="mode-arrow">›</span>
+      </button>
+      <button class="mode-card" data-mode="complete">
+        <span class="mode-icon">✏️</span>
+        <span class="mode-body">
+          <span class="mode-title">Complete · Вставь слово</span>
+          <span class="mode-sub">Выбери пропущенное слово в предложении</span>
+        </span>
+        <span class="mode-arrow">›</span>
+      </button>
+      <button class="mode-card" data-mode="speak">
+        <span class="mode-icon red">🎙</span>
+        <span class="mode-body">
+          <span class="mode-title">Speak · Скажи сам</span>
+          <span class="mode-sub">Видишь русский — записываешь английский. Сравни себя с диктором</span>
+        </span>
+        <span class="mode-arrow">›</span>
+      </button>
+      <button class="mode-card" data-mode="mono">
+        <span class="mode-icon red">📼</span>
+        <span class="mode-body">
+          <span class="mode-title">Memo · Голосовое дня</span>
+          <span class="mode-sub">Запиши минутное голосовое по заданию, используя свои фразы</span>
+        </span>
+        <span class="mode-arrow">›</span>
+      </button>
+    </div>
+
+    <footer>
+      Built from 34 audio voice memo transcriptions.<br>
+      Прогресс сохраняется на этом устройстве.
+    </footer>
+  </section>
+
+  <!-- ================= LEARN ================= -->
+  <section class="screen" id="screen-learn">
+    <div class="mode-top">
+      <button class="back-btn" data-back>‹</button>
+      <h2>Learn · Карточки</h2>
+      <span class="deck-badge" id="deckBadgeLearn"></span>
+    </div>
+    <p class="task-hint">Нажми «Listen», повтори фразу вслух 2–3 раза, потом переверни и проверь смысл.</p>
+
+    <div class="card-zone">
+      <div class="card" id="card">
+        <div class="card-inner">
+          <div class="face face-front">
+            <div class="face-label">English · Track <span id="trackNumFront"></span></div>
+            <div class="sentence" id="enText"></div>
+            <div class="play-row">
+              <button class="play-btn" id="playEnBtn">
+                <span class="waveform" id="waveEn"><span></span><span></span><span></span><span></span><span></span></span>
+                Listen
+              </button>
+            </div>
+          </div>
+          <div class="face face-back">
+            <div class="face-label">Russian</div>
+            <div class="sentence" id="ruText"></div>
+            <div class="play-row">
+              <button class="play-btn small" id="playRuBtn">
+                <span class="waveform" id="waveRu"><span></span><span></span><span></span><span></span><span></span></span>
+                Слушать по-русски
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="counter-row">
+      <span class="counter" id="counterLearn">001 / 057</span>
+      <button class="shuffle-toggle" id="shuffleBtn">🔀 Shuffle</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressLearn"></div></div>
+
+    <div class="transport">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous card">⏮</button>
+      <button class="flip-btn" id="flipBtn">⟲ Flip</button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next card">⏭</button>
+    </div>
+  </section>
+
+  <!-- ================= SCRAMBLE ================= -->
+  <section class="screen" id="screen-scramble">
+    <div class="mode-top">
+      <button class="back-btn" data-back>‹</button>
+      <h2>Build · Собери фразу</h2>
+      <span class="deck-badge" id="deckBadgeScramble"></span>
+    </div>
+    <p class="task-hint">Прочитай русскую фразу и собери её по-английски. Нажимай на кусочки по порядку. Нажми на кусочек в ответе, чтобы вернуть его.</p>
+
+    <div class="task-panel" id="scramblePanel">
+      <div class="mastery-pips" id="pipsScramble"><i></i><i></i><i></i></div>
+      <div class="ru-prompt" id="scrambleRu"></div>
+      <div class="answer-line" id="answerLine"></div>
+      <div class="token-pool" id="tokenPool"></div>
+    </div>
+
+    <div class="counter-row">
+      <span class="counter" id="counterScramble">001 / 057</span>
+      <span class="counter" id="scoreScramble"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressScramble"></div></div>
+
+    <div class="action-row">
+      <button class="action-btn secondary" id="scrambleHearBtn">🔊 Подсказка</button>
+      <button class="action-btn" id="scrambleCheckBtn">Проверить</button>
+    </div>
+  </section>
+
+  <!-- ================= COMPLETE ================= -->
+  <section class="screen" id="screen-complete">
+    <div class="mode-top">
+      <button class="back-btn" data-back>‹</button>
+      <h2>Complete · Вставь слово</h2>
+      <span class="deck-badge" id="deckBadgeComplete"></span>
+    </div>
+    <p class="task-hint">В предложении пропущено слово. Выбери правильный вариант. Русский перевод — твоя подсказка.</p>
+
+    <div class="task-panel" id="completePanel">
+      <div class="mastery-pips" id="pipsComplete"><i></i><i></i><i></i></div>
+      <div class="gap-sentence" id="gapSentence"></div>
+      <div class="ru-prompt" id="completeRu" style="font-size:14px; color:var(--text-dim);"></div>
+      <div class="option-grid" id="optionGrid"></div>
+    </div>
+
+    <div class="counter-row">
+      <span class="counter" id="counterComplete">001 / 057</span>
+      <span class="counter" id="scoreComplete"></span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressComplete"></div></div>
+
+    <div class="action-row">
+      <button class="action-btn" id="completeNextBtn" disabled>Дальше ⏭</button>
+    </div>
+  </section>
+
+  <!-- ================= SPEAK ================= -->
+  <section class="screen" id="screen-speak">
+    <div class="mode-top">
+      <button class="back-btn" data-back>‹</button>
+      <h2>Speak · Скажи сам</h2>
+      <span class="deck-badge" id="deckBadgeSpeak"></span>
+    </div>
+    <p class="task-hint">Прочитай русскую фразу → нажми запись → скажи её по-английски → сравни свою запись с диктором и честно оцени себя.</p>
+
+    <div class="task-panel" id="speakPanel">
+      <div class="mastery-pips" id="pipsSpeak"><i></i><i></i><i></i></div>
+      <div class="ru-prompt" id="speakRu"></div>
+
+      <!-- Phase 1: record -->
+      <div id="speakRecPhase" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <button class="rec-btn" id="speakRecBtn" aria-label="Record"><span class="core"></span></button>
+        <div class="rec-timer" id="speakTimer"></div>
+        <div class="rec-label" id="speakRecLabel">Нажми и скажи фразу по-английски</div>
+      </div>
+
+      <!-- Phase 2: compare -->
+      <div id="speakComparePhase" style="display:none; flex-direction:column; align-items:center; gap:14px; width:100%;">
+        <div class="en-reveal" id="speakEn"></div>
+        <div class="play-row" style="margin-top:4px;">
+          <button class="play-btn ghost" id="speakMyBtn">
+            <span class="waveform" id="waveMy"><span></span><span></span><span></span><span></span><span></span></span>
+            Моя запись
+          </button>
+          <button class="play-btn" id="speakNativeBtn">
+            <span class="waveform" id="waveNative"><span></span><span></span><span></span><span></span><span></span></span>
+            Диктор
+          </button>
+        </div>
+        <button class="play-btn small" id="speakRetryBtn">🎙 Записать ещё раз</button>
+        <div class="grade-row">
+          <button class="grade-btn again" id="gradeAgain">✗ Не смог</button>
+          <button class="grade-btn almost" id="gradeAlmost">~ Почти</button>
+          <button class="grade-btn good" id="gradeGood">✓ Сказал</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="counter-row">
+      <span class="counter" id="counterSpeak">001 / 057</span>
+      <button class="shuffle-toggle" id="speakRevealBtn">👁 Показать ответ</button>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressSpeak"></div></div>
+  </section>
+
+  <!-- ================= MONOLOGUE ================= -->
+  <section class="screen" id="screen-mono">
+    <div class="mode-top">
+      <button class="back-btn" data-back>‹</button>
+      <h2>Memo · Голосовое дня</h2>
+      <span class="deck-badge" id="deckBadgeMono"></span>
+    </div>
+    <p class="task-hint">Как настоящее голосовое другу: 30–90 секунд по-английски. Постарайся вставить фразы из списка — нажми на фразу, чтобы услышать её, отметь галочкой, если использовал.</p>
+
+    <div class="prompt-box">
+      <div class="prompt-label">Задание</div>
+      <div class="prompt-text" id="monoPrompt"></div>
+      <div class="prompt-label">Используй эти фразы</div>
+      <div class="target-list" id="monoTargets"></div>
+      <div class="mono-note">🔊 — нажми на фразу, чтобы прослушать. Галочка — «я это сказал».</div>
+    </div>
+
+    <div class="task-panel" style="min-height:190px;">
+      <div id="monoRecPhase" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <button class="rec-btn" id="monoRecBtn" aria-label="Record memo"><span class="core"></span></button>
+        <div class="rec-timer" id="monoTimer"></div>
+        <div class="rec-label" id="monoRecLabel">Нажми и записывай голосовое</div>
+      </div>
+      <div id="monoDonePhase" style="display:none; flex-direction:column; align-items:center; gap:14px; width:100%;">
+        <div class="play-row">
+          <button class="play-btn ghost" id="monoMyBtn">
+            <span class="waveform" id="waveMono"><span></span><span></span><span></span><span></span><span></span></span>
+            Прослушать голосовое
+          </button>
+        </div>
+        <button class="play-btn small" id="monoRetryBtn">🎙 Перезаписать</button>
+        <div class="action-row">
+          <button class="action-btn" id="monoCompleteBtn">✓ Засчитать голосовое</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn secondary" id="monoNewBtn">🎲 Другое задание</button>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="settings-panel">
+      <div class="settings-close-row">
+        <h2>Voice & Settings</h2>
+        <button class="close-btn" id="closeBtn">✕</button>
+      </div>
+      <div class="settings-section">
+        <label>Select Voice</label>
+        <div class="voice-grid" id="voiceGrid"></div>
+        <p class="settings-note">Powered by ElevenLabs TTS.</p>
+        <p class="status-line" id="statusLine">Checking connection…</p>
+      </div>
+      <div class="settings-section">
+        <label>Progress</label>
+        <button class="danger-btn" id="resetBtn">Сбросить весь прогресс</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ELEVENLABS_KEY = 'c5703792ee03127011289b83bd357cfb8c728c3c669df8c5af2d23949f8b204b';
+
+const VOICES = [
+  { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', desc: 'Female · clear & warm' },
+  { id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam', desc: 'Male · natural' },
+  { id: 'CwhRBWXzGAHq8TQ4Fs17', name: 'Roger', desc: 'Male · deep & confident' },
+];
+
+const CARDS = [
+  // MOVIES
+  {deck:'movies', en:`I'm watching the movie "Kommersant" — right now it's one of the most popular films in Russia.`, ru:`Я смотрю фильм «Коммерсант», сейчас это один из самых популярных фильмов в России.`},
+  {deck:'movies', en:`The movie is very interesting, I recommend you watch it.`, ru:`Фильм очень интересный, я советую тебе его посмотреть.`},
+  {deck:'movies', en:`The movie is based on real events about businessmen from the nineties.`, ru:`Фильм основан на реальных событиях о бизнесменах девяностых годов.`},
+  {deck:'movies', en:`In the end, he was sent to prison.`, ru:`В итоге его посадили в тюрьму.`},
+  {deck:'movies', en:`Now I'm going to watch the movie "Moscow Does Not Believe in Tears."`, ru:`Сейчас я буду смотреть фильм «Москва слезам не верит».`},
+  {deck:'movies', en:`I found out that this movie was nominated for an Oscar.`, ru:`Я узнал, что этот фильм был номинирован на Оскар.`},
+  {deck:'movies', en:`The movie has two parts, but I've only watched the first one.`, ru:`Фильм состоит из двух частей, но я посмотрел только первую.`},
+  {deck:'movies', en:`Tonight I want to play a story-based game on PlayStation.`, ru:`Сегодня вечером я хочу поиграть в сюжетную игру на PlayStation.`},
+
+  // GYM
+  {deck:'gym', en:`Today I did a full-body workout and spent about two hours at the gym.`, ru:`Сегодня я тренировался по программе фулбади и провёл в зале около двух часов.`},
+  {deck:'gym', en:`I work on my shoulders, arms, quads, calves, and back.`, ru:`Я качаю плечи, руки, квадрицепсы, икры и спину.`},
+  {deck:'gym', en:`I train my back on the pull-up bar.`, ru:`Спину я качаю на турнике.`},
+  {deck:'gym', en:`Yesterday I did a bench press of sixty kilos for three reps, today sixty for two reps.`, ru:`Вчера я сделал жим лёжа шестьдесят на три, а сегодня шестьдесят на два.`},
+  {deck:'gym', en:`I'm going to start taking creatine to recover faster after workouts.`, ru:`Я начну пить креатин, чтобы быстрее восстанавливаться после тренировок.`},
+  {deck:'gym', en:`I heard the news that scientists found creatine might help fight cancer.`, ru:`Я слышал новость, что учёные обнаружили, что креатин может помогать в борьбе с раком.`},
+  {deck:'gym', en:`After the gym I usually eat shashlik or chicken.`, ru:`После зала я обычно ем шашлык или курицу.`},
+  {deck:'gym', en:`We went to a football match because today is the village's founding day.`, ru:`Мы поехали на футбольный матч, потому что сегодня день посёлка.`},
+
+  // FOOD
+  {deck:'food', en:`For lunch I had soup.`, ru:`На обед я съел суп.`},
+  {deck:'food', en:`I ate two sorbets: one cranberry, the other blackcurrant.`, ru:`Я съел два мороженых: одно из клюквы, другое из чёрной смородины.`},
+  {deck:'food', en:`The mushroom soup turned out really tasty, especially with toasted bread.`, ru:`Грибной суп получился очень вкусным, особенно с поджаристым хлебом.`},
+  {deck:'food', en:`My father and I picked the mushrooms for the soup ourselves.`, ru:`Грибы для супа мы с отцом собрали сами.`},
+  {deck:'food', en:`This morning I had fried eggs with coffee.`, ru:`Сегодня утром я съел яичницу с кофе.`},
+  {deck:'food', en:`In the evening I ate duck.`, ru:`Вечером я съел утку.`},
+  {deck:'food', en:`We stopped at a café for a bite before the water park.`, ru:`Мы заехали в кафе перекусить перед аквапарком.`},
+
+  // WEATHER
+  {deck:'weather', en:`The weather is cool today, and rain is expected tomorrow.`, ru:`Погода сегодня прохладная, завтра обещают дожди.`},
+  {deck:'weather', en:`The weather in Moscow and the region has been really bad for two weeks now.`, ru:`Погода в Москве и области очень плохая уже две недели.`},
+  {deck:'weather', en:`I want it to be thirty degrees so we can go swimming.`, ru:`Я хочу, чтобы было плюс тридцать градусов, чтобы можно было купаться.`},
+  {deck:'weather', en:`Today the weather should be better than yesterday.`, ru:`Сегодня погода должна быть лучше, чем вчера.`},
+  {deck:'weather', en:`The day before yesterday it rained all day, and yesterday only half the day.`, ru:`Позавчера был дождь весь день, а вчера только полдня.`},
+
+  // HOUSE
+  {deck:'house', en:`Today I'm going to clean my room because I haven't cleaned it in a while.`, ru:`Сегодня я буду убираться в комнате, потому что давно не убирался.`},
+  {deck:'house', en:`A lot of mess has built up in my room, everything's scattered around.`, ru:`У меня в комнате накопилось много грязи, всё раскидано.`},
+  {deck:'house', en:`Tomorrow I need to mow the grass.`, ru:`Завтра мне нужно покосить траву.`},
+  {deck:'house', en:`I finished mowing the grass and went to have lunch.`, ru:`Я закончил косить траву и пошёл обедать.`},
+  {deck:'house', en:`I need to fix the ATV a little because one part broke.`, ru:`Мне нужно немного починить квадроцикл, потому что сломалась одна деталь.`},
+  {deck:'house', en:`I changed the oil in the ATV's front gearbox.`, ru:`Я менял масло в переднем редукторе квадроцикла.`},
+  {deck:'house', en:`I was aligning the wheel on the ATV.`, ru:`Я выравнивал колесо на квадроцикле.`},
+
+  // FRIENDS
+  {deck:'friends', en:`In half an hour I need to pick up a friend from the train.`, ru:`Через полчаса мне нужно встретить друга с электрички.`},
+  {deck:'friends', en:`My friend's name is Roman.`, ru:`Друга зовут Роман.`},
+  {deck:'friends', en:`I picked my friend up from the train, and we went for a short ride.`, ru:`Я забрал друга с электрички, и мы немного прокатились.`},
+  {deck:'friends', en:`After the gym my friends and I are going to hang out.`, ru:`После зала мы с друзьями пойдём гулять.`},
+  {deck:'friends', en:`My friend is coming over tonight, and we'll play some FIFA.`, ru:`Вечером придёт мой друг, и мы немного поиграем в FIFA.`},
+  {deck:'friends', en:`We took a trip to the town of Yegoryevsk, about an hour's drive from us.`, ru:`Мы съездили в город Егорьевск, это час езды от нас.`},
+  {deck:'friends', en:`We dropped by the water park and stayed there for a bit.`, ru:`Мы заехали в аквапарк и посидели там немного.`},
+  {deck:'friends', en:`Tomorrow I'm planning to go to a water park in Ryazan.`, ru:`Завтра я планирую съездить в аквапарк в Рязани.`},
+
+  // SLEEP
+  {deck:'sleep', en:`I usually sleep eight hours, no matter what time I fall asleep.`, ru:`Я обычно сплю по восемь часов, неважно, в какое время засыпаю.`},
+  {deck:'sleep', en:`We had a week of military training, and there we slept exactly eight hours every night.`, ru:`У нас были военные сборы на неделю, и там мы спали ровно по восемь часов.`},
+  {deck:'sleep', en:`We went to bed at ten at night and woke up at six in the morning.`, ru:`Мы ложились в десять вечера и просыпались в шесть утра.`},
+  {deck:'sleep', en:`Since then I've gotten used to sleeping exactly eight hours.`, ru:`С тех пор я привык спать именно по восемь часов.`},
+  {deck:'sleep', en:`In the summer I sometimes slept twelve to thirteen hours without an alarm.`, ru:`Летом я иногда спал без будильника по двенадцать-тринадцать часов.`},
+  {deck:'sleep', en:`A friend told me about sleep cycles — they last roughly two and a half hours each.`, ru:`Друг рассказывал мне про фазы сна, они длятся примерно по два с половиной часа.`},
+  {deck:'sleep', en:`If you wake someone during deep sleep, it's hard for them to wake up properly.`, ru:`Если разбудить человека в глубокой фазе сна, ему будет трудно проснуться.`},
+  {deck:'sleep', en:`I'm planning to go to bed around two in the morning tonight.`, ru:`Я планирую лечь спать сегодня около двух часов ночи.`},
+
+  // MORNING
+  {deck:'morning', en:`Good morning, I just woke up.`, ru:`Доброе утро, я только что проснулся.`},
+  {deck:'morning', en:`Now I'm going to have breakfast.`, ru:`Сейчас я пойду завтракать.`},
+  {deck:'morning', en:`I have almost an hour left before my lesson, so that's plenty of time.`, ru:`У меня осталось почти час до занятия, поэтому времени достаточно.`},
+  {deck:'morning', en:`I'll lie down for a bit, rest, and watch some TikTok before the lesson.`, ru:`Я немного полежу, отдохну и посмотрю ТикТок перед занятием.`},
+  {deck:'morning', en:`There's only about thirty minutes left before the lesson starts.`, ru:`Осталось всего минут тридцать до начала занятия.`},
+  {deck:'morning', en:`After the lesson I'll need to clean my room.`, ru:`После занятия мне нужно будет убраться в комнате.`},
+];
+
+const DECKS = [
+  {id:'all', label:'All Tracks'},
+  {id:'movies', label:'01 Movies'},
+  {id:'gym', label:'02 Gym & Workouts'},
+  {id:'food', label:'03 Food'},
+  {id:'weather', label:'04 Weather'},
+  {id:'house', label:'05 House & Chores'},
+  {id:'friends', label:'06 Plans & Friends'},
+  {id:'sleep', label:'07 Sleep & Rest'},
+  {id:'morning', label:'08 Morning & Lessons'},
+];
+
+const MONO_PROMPTS = {
+  movies: [
+    'Расскажи, какой фильм или сериал ты сейчас смотришь: о чём он, нравится ли тебе и что планируешь смотреть дальше.',
+    'Посоветуй другу фильм: почему он интересный, о чём он и когда ты его смотрел.',
+  ],
+  gym: [
+    'Расскажи про свою сегодняшнюю (или последнюю) тренировку: что качал, сколько времени провёл в зале, что ел после.',
+    'Расскажи про свой прогресс в зале: какие веса делаешь сейчас и что хочешь улучшить.',
+  ],
+  food: [
+    'Расскажи, что ты сегодня ел на завтрак, обед и ужин. Что было самым вкусным?',
+    'Расскажи про самое вкусное блюдо за последнее время: что это было и почему понравилось.',
+  ],
+  weather: [
+    'Расскажи, какая сейчас погода, какая была вчера и что обещают завтра.',
+    'Расскажи, какую погоду ты любишь и что делаешь, когда погода плохая.',
+  ],
+  house: [
+    'Расскажи про дела по дому: что нужно сделать сегодня или завтра и что ты уже сделал.',
+    'Расскажи, что ты недавно чинил или делал своими руками.',
+  ],
+  friends: [
+    'Расскажи про планы с друзьями: кто придёт, куда пойдёте, чем займётесь.',
+    'Расскажи про последнюю встречу с другом: куда ездили и что делали.',
+  ],
+  sleep: [
+    'Расскажи про свой сон: сколько обычно спишь, во сколько ложишься и просыпаешься.',
+    'Расскажи, что ты знаешь про фазы сна и как спал этим летом.',
+  ],
+  morning: [
+    'Запиши «утреннее голосовое»: ты только проснулся — что будешь делать до занятия?',
+    'Расскажи про своё расписание на сегодня: сколько времени до занятия и что после него.',
+  ],
+};
+
+// ================= State =================
+const STORE_KEY = 'vmt_progress_v2';
+let state = {
+  voice: VOICES[0].id,
+  cards: {},          // idx -> {lvl:0..3}
+  memoDates: [],      // ['2026-07-04', ...]
+  memoCount: 0,
+};
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const saved = JSON.parse(raw);
+      state = Object.assign(state, saved);
+    }
+  }catch(e){ /* private mode etc. */ }
+}
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function cardLvl(idx){ return (state.cards[idx] && state.cards[idx].lvl) || 0; }
+function setLvl(idx, lvl){
+  state.cards[idx] = state.cards[idx] || {};
+  state.cards[idx].lvl = Math.max(0, Math.min(3, lvl));
+  saveState();
+}
+function bumpLvl(idx, delta){ setLvl(idx, cardLvl(idx) + delta); }
+
+let currentDeck = 'all';
+let audioObj = null;
+let currentPlayingKey = null;
+const audioCache = {};
+
+// ================= Helpers =================
+function $(id){ return document.getElementById(id); }
+function pad(n){ return String(n).padStart(3,'0'); }
+function shuffleArr(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+function getDeckCards(deckId){
+  if(deckId === 'all') return CARDS.map((c,i)=>i);
+  return CARDS.map((c,i)=>i).filter(i => CARDS[i].deck === deckId);
+}
+// Weakest cards first (shuffled inside each level group)
+function weightedOrder(deckId){
+  const idxs = getDeckCards(deckId);
+  const groups = {0:[],1:[],2:[],3:[]};
+  idxs.forEach(i => groups[cardLvl(i)].push(i));
+  return [].concat(shuffleArr(groups[0]), shuffleArr(groups[1]), shuffleArr(groups[2]), shuffleArr(groups[3]));
+}
+function deckLabel(){
+  const d = DECKS.find(d=>d.id===currentDeck);
+  return d ? d.label : '';
+}
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function calcStreak(){
+  const set = new Set(state.memoDates);
+  if(set.size === 0) return 0;
+  let streak = 0;
+  const day = 24*60*60*1000;
+  let t = new Date(); t.setHours(12,0,0,0);
+  // Streak may end today or yesterday
+  const fmt = (d)=> d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  if(!set.has(fmt(t))){ t = new Date(t.getTime() - day); if(!set.has(fmt(t))) return 0; }
+  while(set.has(fmt(t))){ streak++; t = new Date(t.getTime() - day); }
+  return streak;
+}
+function renderMasteryPips(el, idx){
+  const lvl = cardLvl(idx);
+  Array.from(el.children).forEach((pip, i)=>{
+    pip.classList.toggle('on', i < lvl);
+  });
+}
+
+// ================= TTS =================
+function setWave(el, active){ if(el) el.classList.toggle('active', active); }
+function stopAudio(){
+  if(audioObj){ audioObj.pause(); audioObj = null; }
+  document.querySelectorAll('.waveform.active').forEach(w=>w.classList.remove('active'));
+  currentPlayingKey = null;
+}
+function setStatus(msg, cls){
+  const el = $('statusLine');
+  if(!el) return;
+  el.innerHTML = '<span class="dot"></span>' + msg;
+  el.className = 'status-line' + (cls ? ' ' + cls : '');
+}
+async function checkConnection(){
+  try{
+    const res = await fetch('https://api.elevenlabs.io/v1/user', {
+      headers: { 'xi-api-key': ELEVENLABS_KEY }
+    });
+    if(!res.ok) throw new Error('invalid key or request blocked (HTTP ' + res.status + ')');
+    const data = await res.json();
+    const used = data.subscription?.character_count ?? 0;
+    const limit = data.subscription?.character_limit ?? 0;
+    setStatus('Connected · ' + (limit - used).toLocaleString() + ' characters left', 'ok');
+  }catch(err){
+    setStatus('Connection issue: ' + err.message, 'err');
+  }
+}
+async function speakText(text, waveEl){
+  const cacheKey = state.voice + '|' + text;
+  if(currentPlayingKey === cacheKey){ stopAudio(); return; }
+  stopAudio();
+  setWave(waveEl, true);
+  currentPlayingKey = cacheKey;
+  try{
+    let url = audioCache[cacheKey];
+    if(!url){
+      const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${state.voice}`, {
+        method: 'POST',
+        headers: {
+          'xi-api-key': ELEVENLABS_KEY,
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg'
+        },
+        body: JSON.stringify({
+          text: text,
+          model_id: 'eleven_turbo_v2_5',
+          voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.1 }
+        })
+      });
+      if(!resp.ok){
+        const errBody = await resp.json().catch(()=>({detail:'API error'}));
+        throw new Error(errBody.detail?.message || errBody.detail || ('HTTP ' + resp.status));
+      }
+      const blob = await resp.blob();
+      url = URL.createObjectURL(blob);
+      audioCache[cacheKey] = url;
+    }
+    const audio = new Audio(url);
+    audioObj = audio;
+    audio.onended = ()=>{ setWave(waveEl, false); audioObj = null; currentPlayingKey = null; };
+    audio.onerror = ()=>{ setWave(waveEl, false); audioObj = null; currentPlayingKey = null; };
+    await audio.play();
+  }catch(err){
+    console.error('TTS error:', err);
+    setWave(waveEl, false);
+    audioObj = null;
+    currentPlayingKey = null;
+    setStatus('✕ ' + err.message, 'err');
+    alert('Ошибка озвучки: ' + err.message);
+  }
+}
+
+// ================= Recorder =================
+const recorder = {
+  mediaRecorder: null,
+  chunks: [],
+  url: null,
+  timerInt: null,
+  startTime: 0,
+  async start(onTick){
+    stopAudio();
+    let stream;
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }catch(err){
+      alert('Нет доступа к микрофону. Разреши доступ в настройках Safari (aA → Настройки сайта → Микрофон).');
+      throw err;
+    }
+    const mime = (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/mp4')) ? 'audio/mp4'
+               : (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')) ? 'audio/webm' : '';
+    this.chunks = [];
+    this.mediaRecorder = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined);
+    this.mediaRecorder.ondataavailable = (e)=>{ if(e.data && e.data.size) this.chunks.push(e.data); };
+    this.mediaRecorder.start();
+    this.startTime = Date.now();
+    if(this.timerInt) clearInterval(this.timerInt);
+    this.timerInt = setInterval(()=>{
+      const s = Math.floor((Date.now() - this.startTime)/1000);
+      onTick(String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'));
+    }, 250);
+  },
+  stop(){
+    return new Promise((resolve)=>{
+      if(!this.mediaRecorder){ resolve(null); return; }
+      clearInterval(this.timerInt);
+      this.timerInt = null;
+      const mr = this.mediaRecorder;
+      mr.onstop = ()=>{
+        const blob = new Blob(this.chunks, { type: mr.mimeType || 'audio/mp4' });
+        if(this.url) URL.revokeObjectURL(this.url);
+        this.url = URL.createObjectURL(blob);
+        mr.stream.getTracks().forEach(t=>t.stop());
+        this.mediaRecorder = null;
+        resolve(this.url);
+      };
+      mr.stop();
+    });
+  },
+  isRecording(){ return !!this.mediaRecorder && this.mediaRecorder.state === 'recording'; },
+  clear(){
+    if(this.url){ URL.revokeObjectURL(this.url); this.url = null; }
+  },
+  play(waveEl){
+    if(!this.url){ alert('Сначала запиши себя 🎙'); return; }
+    stopAudio();
+    const audio = new Audio(this.url);
+    audioObj = audio;
+    setWave(waveEl, true);
+    audio.onended = ()=>{ setWave(waveEl, false); audioObj = null; };
+    audio.onerror = ()=>{ setWave(waveEl, false); audioObj = null; };
+    audio.play();
+  }
+};
+
+// ================= Navigation =================
+const SCREENS = ['home','learn','scramble','complete','speak','mono'];
+function showScreen(name){
+  stopAudio();
+  SCREENS.forEach(s => $('screen-'+s).classList.toggle('active', s === name));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.mode-card').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const mode = btn.dataset.mode;
+    if(mode === 'learn') startLearn();
+    else if(mode === 'scramble') startScramble();
+    else if(mode === 'complete') startComplete();
+    else if(mode === 'speak') startSpeak();
+    else if(mode === 'mono') startMono();
+  });
+});
+document.querySelectorAll('[data-back]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(recorder.isRecording()) recorder.stop();
+    showScreen('home');
+    renderStats();
+  });
+});
+
+// ================= Home =================
+function renderStats(){
+  const mastered = CARDS.reduce((n,c,i)=> n + (cardLvl(i) >= 3 ? 1 : 0), 0);
+  $('statMastered').textContent = mastered + '/' + CARDS.length;
+  $('statStreak').textContent = calcStreak();
+  $('statMemos').textContent = state.memoCount;
+}
+function renderChips(){
+  const el = $('chips');
+  el.innerHTML = '';
+  DECKS.forEach(d=>{
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (d.id===currentDeck ? ' active' : '');
+    btn.textContent = d.label;
+    btn.addEventListener('click', ()=>{
+      currentDeck = d.id;
+      renderChips();
+    });
+    el.appendChild(btn);
+  });
+}
+
+// ================= LEARN =================
+let learnOrder = [], learnPos = 0, shuffleOn = false;
+function startLearn(){
+  $('deckBadgeLearn').textContent = deckLabel();
+  learnOrder = shuffleOn ? shuffleArr(getDeckCards(currentDeck)) : getDeckCards(currentDeck);
+  learnPos = 0;
+  renderLearnCard();
+  showScreen('learn');
+}
+function renderLearnCard(){
+  stopAudio();
+  $('card').classList.remove('flipped');
+  const idx = learnOrder[learnPos];
+  const card = CARDS[idx];
+  $('enText').textContent = card.en;
+  $('ruText').textContent = card.ru;
+  $('trackNumFront').textContent = pad(idx+1);
+  $('counterLearn').textContent = `${pad(learnPos+1)} / ${pad(learnOrder.length)}`;
+  $('progressLearn').style.width = `${((learnPos+1)/learnOrder.length)*100}%`;
+}
+function learnNext(){ if(!learnOrder.length) return; learnPos = (learnPos+1)%learnOrder.length; renderLearnCard(); }
+function learnPrev(){ if(!learnOrder.length) return; learnPos = (learnPos-1+learnOrder.length)%learnOrder.length; renderLearnCard(); }
+$('nextBtn').addEventListener('click', learnNext);
+$('prevBtn').addEventListener('click', learnPrev);
+$('flipBtn').addEventListener('click', ()=> $('card').classList.toggle('flipped'));
+$('card').addEventListener('click', (e)=>{
+  if(e.target.closest('button')) return;
+  $('card').classList.toggle('flipped');
+});
+$('shuffleBtn').addEventListener('click', ()=>{
+  shuffleOn = !shuffleOn;
+  $('shuffleBtn').classList.toggle('on', shuffleOn);
+  $('shuffleBtn').textContent = shuffleOn ? '🔀 Shuffled' : '🔀 Shuffle';
+  learnOrder = shuffleOn ? shuffleArr(getDeckCards(currentDeck)) : getDeckCards(currentDeck);
+  learnPos = 0;
+  renderLearnCard();
+});
+$('playEnBtn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  speakText(CARDS[learnOrder[learnPos]].en, $('waveEn'));
+});
+$('playRuBtn').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  speakText(CARDS[learnOrder[learnPos]].ru, $('waveRu'));
+});
+document.addEventListener('keydown', (e)=>{
+  if(!$('screen-learn').classList.contains('active')) return;
+  if(e.target.tagName === 'INPUT') return;
+  if(e.key === 'ArrowRight') learnNext();
+  else if(e.key === 'ArrowLeft') learnPrev();
+  else if(e.key === ' '){ e.preventDefault(); $('card').classList.toggle('flipped'); }
+});
+
+// ================= SCRAMBLE =================
+let scrOrder = [], scrPos = 0, scrTokens = [], scrAnswer = [], scrSolved = false, scrCorrectCount = 0, scrTotal = 0;
+function tokenize(en){
+  const words = en.split(/\s+/);
+  if(words.length <= 10) return words;
+  // Chunk long sentences into pairs so the pool stays manageable
+  const chunks = [];
+  for(let i=0;i<words.length;i+=2){
+    chunks.push(words.slice(i, i+2).join(' '));
+  }
+  return chunks;
+}
+function startScramble(){
+  $('deckBadgeScramble').textContent = deckLabel();
+  scrOrder = weightedOrder(currentDeck);
+  scrPos = 0; scrCorrectCount = 0; scrTotal = 0;
+  renderScramble();
+  showScreen('scramble');
+}
+function renderScramble(){
+  stopAudio();
+  scrSolved = false;
+  const panel = $('scramblePanel');
+  panel.classList.remove('correct','wrong');
+  const idx = scrOrder[scrPos];
+  const card = CARDS[idx];
+  $('scrambleRu').textContent = card.ru;
+  renderMasteryPips($('pipsScramble'), idx);
+  const original = tokenize(card.en);
+  let pool = shuffleArr(original.map((t,i)=>({t, i})));
+  // Guard against an unshuffled result on short phrases
+  if(original.length > 1 && pool.every((p,k)=>p.i===k)) pool = pool.reverse();
+  scrTokens = pool;
+  scrAnswer = [];
+  drawScramble();
+  $('counterScramble').textContent = `${pad(scrPos+1)} / ${pad(scrOrder.length)}`;
+  $('scoreScramble').textContent = scrTotal ? `✓ ${scrCorrectCount} / ${scrTotal}` : '';
+  $('progressScramble').style.width = `${((scrPos+1)/scrOrder.length)*100}%`;
+  $('scrambleCheckBtn').textContent = 'Проверить';
+}
+function drawScramble(){
+  const line = $('answerLine');
+  const poolEl = $('tokenPool');
+  line.innerHTML = ''; poolEl.innerHTML = '';
+  scrAnswer.forEach((item, k)=>{
+    const b = document.createElement('button');
+    b.className = 'token';
+    b.textContent = item.t;
+    b.addEventListener('click', ()=>{
+      if(scrSolved) return;
+      scrAnswer.splice(k,1);
+      scrTokens.push(item);
+      drawScramble();
+    });
+    line.appendChild(b);
+  });
+  scrTokens.forEach((item, k)=>{
+    const b = document.createElement('button');
+    b.className = 'token';
+    b.textContent = item.t;
+    b.addEventListener('click', ()=>{
+      if(scrSolved) return;
+      scrTokens.splice(k,1);
+      scrAnswer.push(item);
+      drawScramble();
+    });
+    poolEl.appendChild(b);
+  });
+}
+$('scrambleHearBtn').addEventListener('click', ()=>{
+  speakText(CARDS[scrOrder[scrPos]].en, null);
+});
+$('scrambleCheckBtn').addEventListener('click', ()=>{
+  const idx = scrOrder[scrPos];
+  if(scrSolved){
+    scrPos = (scrPos+1) % scrOrder.length;
+    renderScramble();
+    return;
+  }
+  if(scrTokens.length > 0){
+    // Not all pieces placed — nudge
+    $('scramblePanel').classList.remove('wrong');
+    void $('scramblePanel').offsetWidth;
+    $('scramblePanel').classList.add('wrong');
+    return;
+  }
+  const built = scrAnswer.map(x=>x.t).join(' ');
+  const target = tokenize(CARDS[idx].en).join(' ');
+  scrTotal++;
+  if(built === target){
+    scrSolved = true;
+    scrCorrectCount++;
+    bumpLvl(idx, +1);
+    $('scramblePanel').classList.add('correct');
+    renderMasteryPips($('pipsScramble'), idx);
+    $('scoreScramble').textContent = `✓ ${scrCorrectCount} / ${scrTotal}`;
+    $('scrambleCheckBtn').textContent = 'Дальше ⏭';
+    speakText(CARDS[idx].en, null);
+  }else{
+    bumpLvl(idx, -1);
+    renderMasteryPips($('pipsScramble'), idx);
+    $('scoreScramble').textContent = `✓ ${scrCorrectCount} / ${scrTotal}`;
+    $('scramblePanel').classList.remove('wrong');
+    void $('scramblePanel').offsetWidth;
+    $('scramblePanel').classList.add('wrong');
+  }
+});
+
+// ================= COMPLETE =================
+let cmpOrder = [], cmpPos = 0, cmpAnswered = false, cmpCorrectCount = 0, cmpTotal = 0;
+function cleanWord(w){
+  return w.replace(/[«»"“”"'’.,!?—:;()]/g,'').toLowerCase();
+}
+function contentWords(en){
+  const skip = new Set(['the','and','that','this','with','from','have','will','they','them','then','than','was','were','been','their','there','about','because','only','some','very','into','over','after','before','when','what','where']);
+  return en.split(/\s+/).filter(w=>{
+    const c = cleanWord(w);
+    return c.length >= 4 && !skip.has(c) && !/^[A-ZЁА-Я]/.test(w.replace(/^["«]/,'')) || false;
+  });
+}
+// Global pool of distractor words
+const DISTRACTOR_POOL = (()=>{
+  const set = new Set();
+  CARDS.forEach(c=>{
+    c.en.split(/\s+/).forEach(w=>{
+      const cw = cleanWord(w);
+      if(cw.length >= 4 && /^[a-z]+$/.test(cw)) set.add(cw);
+    });
+  });
+  return Array.from(set);
+})();
+function pickGap(en){
+  const candidates = contentWords(en);
+  const source = candidates.length ? candidates : en.split(/\s+/).filter(w=>cleanWord(w).length>=3);
+  const pool = source.length ? source : en.split(/\s+/);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function startComplete(){
+  $('deckBadgeComplete').textContent = deckLabel();
+  cmpOrder = weightedOrder(currentDeck);
+  cmpPos = 0; cmpCorrectCount = 0; cmpTotal = 0;
+  renderComplete();
+  showScreen('complete');
+}
+function renderComplete(){
+  stopAudio();
+  cmpAnswered = false;
+  $('completePanel').classList.remove('correct','wrong');
+  $('completeNextBtn').disabled = true;
+  const idx = cmpOrder[cmpPos];
+  const card = CARDS[idx];
+  renderMasteryPips($('pipsComplete'), idx);
+  const gapWordRaw = pickGap(card.en);
+  const gapWord = cleanWord(gapWordRaw);
+  // Build sentence with a gap on the FIRST occurrence of that word
+  const words = card.en.split(/\s+/);
+  const gi = words.findIndex(w=>cleanWord(w)===gapWord);
+  const sentEl = $('gapSentence');
+  sentEl.innerHTML = '';
+  words.forEach((w, k)=>{
+    if(k === gi){
+      const slot = document.createElement('span');
+      slot.className = 'gap-slot';
+      slot.id = 'gapSlot';
+      slot.textContent = '_____';
+      sentEl.appendChild(slot);
+    }else{
+      sentEl.appendChild(document.createTextNode(w));
+    }
+    if(k < words.length-1) sentEl.appendChild(document.createTextNode(' '));
+  });
+  $('completeRu').textContent = card.ru;
+  // Options: correct + 3 distractors of similar length
+  const distractors = shuffleArr(DISTRACTOR_POOL.filter(w=>w!==gapWord && Math.abs(w.length-gapWord.length)<=2)).slice(0,3);
+  while(distractors.length < 3){
+    const w = DISTRACTOR_POOL[Math.floor(Math.random()*DISTRACTOR_POOL.length)];
+    if(w!==gapWord && !distractors.includes(w)) distractors.push(w);
+  }
+  const options = shuffleArr([gapWord].concat(distractors));
+  const grid = $('optionGrid');
+  grid.innerHTML = '';
+  options.forEach(opt=>{
+    const b = document.createElement('button');
+    b.className = 'option-btn';
+    b.textContent = opt;
+    b.addEventListener('click', ()=>{
+      if(cmpAnswered) return;
+      cmpAnswered = true;
+      cmpTotal++;
+      const slot = $('gapSlot');
+      const correct = opt === gapWord;
+      Array.from(grid.children).forEach(btn=>{
+        btn.disabled = true;
+        if(btn.textContent === gapWord) btn.classList.add('good');
+      });
+      if(correct){
+        cmpCorrectCount++;
+        b.classList.add('good');
+        slot.textContent = gapWordRaw.replace(/[«»"“”]/g,'');
+        slot.classList.add('filled-good');
+        bumpLvl(idx, +1);
+      }else{
+        b.classList.add('bad');
+        slot.textContent = gapWordRaw.replace(/[«»"“”]/g,'');
+        slot.classList.add('filled-bad');
+        bumpLvl(idx, -1);
+        $('completePanel').classList.add('wrong');
+      }
+      renderMasteryPips($('pipsComplete'), idx);
+      $('scoreComplete').textContent = `✓ ${cmpCorrectCount} / ${cmpTotal}`;
+      $('completeNextBtn').disabled = false;
+      speakText(card.en, null);
+    });
+    grid.appendChild(b);
+  });
+  $('counterComplete').textContent = `${pad(cmpPos+1)} / ${pad(cmpOrder.length)}`;
+  $('scoreComplete').textContent = cmpTotal ? `✓ ${cmpCorrectCount} / ${cmpTotal}` : '';
+  $('progressComplete').style.width = `${((cmpPos+1)/cmpOrder.length)*100}%`;
+}
+$('completeNextBtn').addEventListener('click', ()=>{
+  cmpPos = (cmpPos+1) % cmpOrder.length;
+  renderComplete();
+});
+
+// ================= SPEAK =================
+let spkOrder = [], spkPos = 0;
+function startSpeak(){
+  $('deckBadgeSpeak').textContent = deckLabel();
+  spkOrder = weightedOrder(currentDeck);
+  spkPos = 0;
+  renderSpeak();
+  showScreen('speak');
+}
+function renderSpeak(){
+  stopAudio();
+  if(recorder.isRecording()) recorder.stop();
+  recorder.clear();
+  const idx = spkOrder[spkPos];
+  const card = CARDS[idx];
+  $('speakRu').textContent = card.ru;
+  $('speakEn').textContent = card.en;
+  renderMasteryPips($('pipsSpeak'), idx);
+  $('speakRecPhase').style.display = 'flex';
+  $('speakComparePhase').style.display = 'none';
+  $('speakRecBtn').classList.remove('recording');
+  $('speakTimer').textContent = '';
+  $('speakRecLabel').textContent = 'Нажми и скажи фразу по-английски';
+  $('counterSpeak').textContent = `${pad(spkPos+1)} / ${pad(spkOrder.length)}`;
+  $('progressSpeak').style.width = `${((spkPos+1)/spkOrder.length)*100}%`;
+}
+$('speakRecBtn').addEventListener('click', async ()=>{
+  const btn = $('speakRecBtn');
+  if(recorder.isRecording()){
+    btn.classList.remove('recording');
+    await recorder.stop();
+    $('speakRecPhase').style.display = 'none';
+    $('speakComparePhase').style.display = 'flex';
+  }else{
+    try{
+      await recorder.start(t=> $('speakTimer').textContent = '● ' + t);
+      btn.classList.add('recording');
+      $('speakRecLabel').textContent = 'Говори… Нажми ещё раз, чтобы остановить';
+    }catch(e){}
+  }
+});
+$('speakRetryBtn').addEventListener('click', ()=>{
+  $('speakComparePhase').style.display = 'none';
+  $('speakRecPhase').style.display = 'flex';
+  $('speakTimer').textContent = '';
+  $('speakRecLabel').textContent = 'Нажми и скажи фразу по-английски';
+});
+$('speakMyBtn').addEventListener('click', ()=> recorder.play($('waveMy')));
+$('speakNativeBtn').addEventListener('click', ()=>{
+  speakText(CARDS[spkOrder[spkPos]].en, $('waveNative'));
+});
+$('speakRevealBtn').addEventListener('click', ()=>{
+  // Show answer without recording (still requires honest self-grade)
+  $('speakRecPhase').style.display = 'none';
+  $('speakComparePhase').style.display = 'flex';
+});
+function speakGrade(delta, resetToZero){
+  const idx = spkOrder[spkPos];
+  if(resetToZero) setLvl(idx, 0);
+  else bumpLvl(idx, delta);
+  spkPos = (spkPos+1) % spkOrder.length;
+  renderSpeak();
+}
+$('gradeAgain').addEventListener('click', ()=> speakGrade(0, true));
+$('gradeAlmost').addEventListener('click', ()=> speakGrade(0, false));
+$('gradeGood').addEventListener('click', ()=> speakGrade(+1, false));
+
+// ================= MONOLOGUE =================
+let monoTargetIdxs = [];
+function pickMonoPrompt(){
+  const deckId = currentDeck === 'all'
+    ? DECKS[1 + Math.floor(Math.random()*(DECKS.length-1))].id
+    : currentDeck;
+  const prompts = MONO_PROMPTS[deckId] || [];
+  const prompt = prompts[Math.floor(Math.random()*prompts.length)] || 'Расскажи о своём дне по-английски.';
+  const deckCards = getDeckCards(deckId);
+  monoTargetIdxs = shuffleArr(deckCards).slice(0, Math.min(3, deckCards.length));
+  $('monoPrompt').textContent = prompt;
+  const list = $('monoTargets');
+  list.innerHTML = '';
+  monoTargetIdxs.forEach(idx=>{
+    const b = document.createElement('button');
+    b.className = 'target-item';
+    b.innerHTML = `<span class="tick">✓</span><span>${CARDS[idx].en}</span><span class="speak-ico">🔊</span>`;
+    b.addEventListener('click', (e)=>{
+      // Tap on tick toggles "used"; tap elsewhere plays audio
+      if(e.target.classList.contains('tick')){
+        b.classList.toggle('used');
+      }else{
+        speakText(CARDS[idx].en, null);
+        // Long sentence heard = likely will use; let them tick manually though
+      }
+    });
+    // Separate: double tap toggles used
+    b.addEventListener('dblclick', ()=> b.classList.toggle('used'));
+    list.appendChild(b);
+  });
+}
+function startMono(){
+  $('deckBadgeMono').textContent = deckLabel();
+  pickMonoPrompt();
+  $('monoRecPhase').style.display = 'flex';
+  $('monoDonePhase').style.display = 'none';
+  $('monoRecBtn').classList.remove('recording');
+  $('monoTimer').textContent = '';
+  $('monoRecLabel').textContent = 'Нажми и записывай голосовое';
+  showScreen('mono');
+}
+$('monoNewBtn').addEventListener('click', pickMonoPrompt);
+$('monoRecBtn').addEventListener('click', async ()=>{
+  const btn = $('monoRecBtn');
+  if(recorder.isRecording()){
+    btn.classList.remove('recording');
+    await recorder.stop();
+    $('monoRecPhase').style.display = 'none';
+    $('monoDonePhase').style.display = 'flex';
+  }else{
+    try{
+      await recorder.start(t=> $('monoTimer').textContent = '● ' + t);
+      btn.classList.add('recording');
+      $('monoRecLabel').textContent = 'Записываю… Нажми ещё раз, чтобы остановить';
+    }catch(e){}
+  }
+});
+$('monoMyBtn').addEventListener('click', ()=> recorder.play($('waveMono')));
+$('monoRetryBtn').addEventListener('click', ()=>{
+  $('monoDonePhase').style.display = 'none';
+  $('monoRecPhase').style.display = 'flex';
+  $('monoTimer').textContent = '';
+  $('monoRecLabel').textContent = 'Нажми и записывай голосовое';
+});
+$('monoCompleteBtn').addEventListener('click', ()=>{
+  const today = todayStr();
+  if(!state.memoDates.includes(today)) state.memoDates.push(today);
+  state.memoCount++;
+  saveState();
+  // Bump the phrases the student marked as used
+  document.querySelectorAll('#monoTargets .target-item').forEach((el, k)=>{
+    if(el.classList.contains('used') && monoTargetIdxs[k] !== undefined){
+      bumpLvl(monoTargetIdxs[k], +1);
+    }
+  });
+  alert('Голосовое засчитано! 🔥 Так держать.');
+  showScreen('home');
+  renderStats();
+});
+
+// ================= Settings =================
+function renderVoices(){
+  const grid = $('voiceGrid');
+  grid.innerHTML = '';
+  VOICES.forEach(v=>{
+    const btn = document.createElement('button');
+    btn.className = 'voice-btn' + (v.id === state.voice ? ' selected' : '');
+    btn.innerHTML = `<strong>${v.name}</strong><br><small>${v.desc}</small>`;
+    btn.addEventListener('click', ()=>{
+      state.voice = v.id;
+      saveState();
+      renderVoices();
+    });
+    grid.appendChild(btn);
+  });
+}
+$('gearBtn').addEventListener('click', ()=>{
+  $('modalOverlay').classList.add('open');
+  document.body.classList.add('settings-open');
+  checkConnection();
+});
+$('closeBtn').addEventListener('click', ()=>{
+  $('modalOverlay').classList.remove('open');
+  document.body.classList.remove('settings-open');
+});
+$('modalOverlay').addEventListener('click', (e)=>{
+  if(e.target === $('modalOverlay')){
+    $('modalOverlay').classList.remove('open');
+    document.body.classList.remove('settings-open');
+  }
+});
+$('resetBtn').addEventListener('click', ()=>{
+  if(confirm('Точно сбросить весь прогресс? Это нельзя отменить.')){
+    state.cards = {};
+    state.memoDates = [];
+    state.memoCount = 0;
+    saveState();
+    renderStats();
+    $('modalOverlay').classList.remove('open');
+    document.body.classList.remove('settings-open');
+  }
+});
+
+// ================= Init =================
+loadState();
+renderChips();
+renderStats();
+renderVoices();
+checkConnection();
+</script>
+</body>
+</html>
